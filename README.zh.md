@@ -42,18 +42,20 @@ poetry install
 ```bash
 # OpenAI
 export OPENAI_API_KEY=sk-xxx
-poetry run lost-in-middle-tester test --model gpt-4
+poetry run lost-in-middle-tester --model gpt-4
 
 # Anthropic
 export ANTHROPIC_API_KEY=sk-ant-xxx
-poetry run lost-in-middle-tester test --provider anthropic --model claude-3-opus-20240229
+poetry run lost-in-middle-tester --provider anthropic --model claude-3-opus-20240229
 ```
+
+该 CLI 是单命令应用，直接传选项即可（没有 `test` 子命令）。
 
 ## 使用方法
 
 ```bash
 # 自定义测试参数
-poetry run lost-in-middle-tester test \
+poetry run lost-in-middle-tester \
   --model gpt-4 \
   --text-length 10000 \
   --num-tests 30 \
@@ -61,20 +63,20 @@ poetry run lost-in-middle-tester test \
   --output-dir ./my-results
 
 # 预览配置与预估成本（不调用 API）
-poetry run lost-in-middle-tester test --model gpt-4 --dry-run
+poetry run lost-in-middle-tester --model gpt-4 --dry-run
 ```
 
 | 参数 | 默认值 | 说明 |
 |------|--------|------|
 | `--api-key` | 环境变量 | API 密钥（回退到 `OPENAI_API_KEY` / `ANTHROPIC_API_KEY`） |
 | `--model` | `gpt-4` | 模型名称 |
-| `--provider` | `openai` | API 提供商（`openai` / `anthropic`） |
-| `--text-length` | `8000` | 文档长度（tokens） |
-| `--num-tests` | `20` | 每个位置的测试次数 |
-| `--num-positions` | `10` | 测试位置数量 |
+| `--provider` | `openai` | API 提供商（`openai` / `anthropic`；其他值会被拒绝） |
+| `--text-length` | `8000` | 文档长度（tokens，>= 1） |
+| `--num-tests` | `20` | 每个位置的测试次数（>= 1） |
+| `--num-positions` | `10` | 测试位置数量（>= 2） |
 | `--output-dir` | `./results` | 输出目录 |
-| `--show-plot` | `True` | 是否渲染图表 |
-| `--dry-run` | `False` | 预览配置与成本估算 |
+| `--show-plot` / `--no-show-plot` | `True` | 是否渲染图表 |
+| `--dry-run` | `False` | 预览配置与成本（不需要 API 密钥） |
 
 ## 工作原理
 

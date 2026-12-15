@@ -43,18 +43,20 @@ Set an API key and run a test:
 ```bash
 # OpenAI
 export OPENAI_API_KEY=sk-xxx
-poetry run lost-in-middle-tester test --model gpt-4
+poetry run lost-in-middle-tester --model gpt-4
 
 # Anthropic
 export ANTHROPIC_API_KEY=sk-ant-xxx
-poetry run lost-in-middle-tester test --provider anthropic --model claude-3-opus-20240229
+poetry run lost-in-middle-tester --provider anthropic --model claude-3-opus-20240229
 ```
+
+The CLI is a single-command app: pass options directly (there is no `test` subcommand).
 
 ## Usage
 
 ```bash
 # Custom test parameters
-poetry run lost-in-middle-tester test \
+poetry run lost-in-middle-tester \
   --model gpt-4 \
   --text-length 10000 \
   --num-tests 30 \
@@ -62,20 +64,20 @@ poetry run lost-in-middle-tester test \
   --output-dir ./my-results
 
 # Preview configuration and estimated cost without calling the API
-poetry run lost-in-middle-tester test --model gpt-4 --dry-run
+poetry run lost-in-middle-tester --model gpt-4 --dry-run
 ```
 
 | Option | Default | Description |
 |--------|---------|-------------|
 | `--api-key` | env var | API key (falls back to `OPENAI_API_KEY` / `ANTHROPIC_API_KEY`) |
 | `--model` | `gpt-4` | Model name |
-| `--provider` | `openai` | API provider (`openai` / `anthropic`) |
-| `--text-length` | `8000` | Document length in tokens |
-| `--num-tests` | `20` | Tests per position |
-| `--num-positions` | `10` | Number of test positions |
+| `--provider` | `openai` | API provider (`openai` / `anthropic`; other values are rejected) |
+| `--text-length` | `8000` | Document length in tokens (>= 1) |
+| `--num-tests` | `20` | Tests per position (>= 1) |
+| `--num-positions` | `10` | Number of test positions (>= 2) |
 | `--output-dir` | `./results` | Output directory |
-| `--show-plot` | `True` | Whether to render the chart |
-| `--dry-run` | `False` | Preview configuration and cost |
+| `--show-plot` / `--no-show-plot` | `True` | Whether to render the chart |
+| `--dry-run` | `False` | Preview configuration and cost (no API key required) |
 
 ## How it works
 

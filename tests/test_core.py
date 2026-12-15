@@ -1,5 +1,7 @@
 """Tests for core module."""
 
+import re
+
 import pytest
 from lost_in_middle_tester.core import (
     TextGenerator,
@@ -17,11 +19,11 @@ class MockClient:
 
     def query(self, prompt: str) -> str:
         if self.should_find:
-            # Extract password from prompt
-            lines = prompt.split('\n')
-            for line in lines:
-                if 'SECRET_CODE_' in line:
-                    return line
+            # Extract a concrete code from the prompt, ignoring the
+            # SECRET_CODE_XXXX placeholder in the prompt template itself.
+            match = re.search(r'SECRET_CODE_(?!XXXX)[A-Z0-9]{4}', prompt)
+            if match:
+                return match.group(0)
         return "I couldn't find any code."
 
 
@@ -74,6 +76,20 @@ def test_model_tester_failure():
 
     paragraphs = ["Para 1", "The code is SECRET_CODE_TEST.", "Para 3"]
     result = tester.test(paragraphs, "SECRET_CODE_TEST", client)
+
+    assert result is False
+
+
+def test_model_tester_does_not_accept_placeholder_as_answer():
+    """The prompt template itself contains SECRET_CODE_XXXX; it is not an answer."""
+    tester = ModelTester()
+
+    class PlaceholderClient:
+        def query(self, prompt: str) -> str:
+            return "SECRET_CODE_XXXX"
+
+    paragraphs = ["Para 1", "The code is SECRET_CODE_TEST.", "Para 3"]
+    result = tester.test(paragraphs, "SECRET_CODE_TEST", PlaceholderClient())
 
     assert result is False
 

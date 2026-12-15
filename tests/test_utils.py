@@ -1,9 +1,21 @@
 """Tests for utils module."""
 
+import warnings
+
+import matplotlib
+
+matplotlib.use("Agg")
+
 import pytest
+import matplotlib.pyplot as plt
 from pathlib import Path
 import json
-from lost_in_middle_tester.utils import count_tokens, estimate_cost, save_results_json
+from lost_in_middle_tester.utils import (
+    count_tokens,
+    estimate_cost,
+    generate_u_curve,
+    save_results_json,
+)
 
 
 def test_count_tokens():
@@ -56,3 +68,36 @@ def test_save_results_json(tmp_path):
 
     assert "0.0" in loaded or 0.0 in loaded
     assert "0.5" in loaded or 0.5 in loaded
+
+
+def _sample_stats():
+    return {
+        0.0: {"success_rate": 1.0, "success_count": 2, "total_count": 2},
+        0.5: {"success_rate": 0.4, "success_count": 1, "total_count": 2},
+        1.0: {"success_rate": 0.9, "success_count": 2, "total_count": 3},
+    }
+
+
+def test_generate_u_curve_writes_png_without_missing_glyph_warnings(tmp_path):
+    output_path = tmp_path / "u_curve.png"
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        generate_u_curve(_sample_stats(), output_path, "gpt-4")
+
+    assert output_path.exists()
+    assert output_path.stat().st_size > 0
+    assert not [w for w in caught if "Glyph" in str(w.message)]
+
+
+def test_generate_u_curve_uses_percent_positions(tmp_path, monkeypatch):
+    original_close = plt.close
+    monkeypatch.setattr(plt, "close", lambda *args, **kwargs: None)
+    try:
+        generate_u_curve(_sample_stats(), tmp_path / "u_curve.png", "gpt-4")
+        axes = plt.gcf().axes[0]
+        assert axes.get_xlabel() == "Passcode Position (%)"
+        assert list(axes.lines[0].get_xdata()) == [0.0, 50.0, 100.0]
+        assert "Lost-in-the-Middle Effect - gpt-4" in axes.get_title()
+    finally:
+        original_close("all")

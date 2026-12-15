@@ -64,20 +64,22 @@ def count_tokens(text: str, model: str = "gpt-4") -> int:
 def generate_u_curve(results: dict, output_path: Path, model_name: str):
     """Generate U-curve visualization."""
     positions = sorted(results.keys())
+    positions_pct = [pos * 100 for pos in positions]
     success_rates = [results[pos]["success_rate"] * 100 for pos in positions]
 
     plt.figure(figsize=(10, 6))
-    plt.plot(positions, success_rates, marker='o', linewidth=2, markersize=8)
-    plt.xlabel('密码位置 (%)', fontsize=12)
-    plt.ylabel('成功率 (%)', fontsize=12)
-    plt.title(f'Lost-in-the-Middle 现象 - {model_name}', fontsize=14)
+    plt.plot(positions_pct, success_rates, marker='o', linewidth=2, markersize=8)
+    # Use ASCII labels so the chart renders without a CJK font installed.
+    plt.xlabel('Passcode Position (%)', fontsize=12)
+    plt.ylabel('Success Rate (%)', fontsize=12)
+    plt.title(f'Lost-in-the-Middle Effect - {model_name}', fontsize=14)
     plt.grid(True, alpha=0.3)
     plt.ylim(0, 105)
 
     min_idx = success_rates.index(min(success_rates))
-    plt.annotate(f'最低点: {success_rates[min_idx]:.1f}%',
-                xy=(positions[min_idx], success_rates[min_idx]),
-                xytext=(positions[min_idx], success_rates[min_idx] - 15),
+    plt.annotate(f'Lowest: {success_rates[min_idx]:.1f}%',
+                xy=(positions_pct[min_idx], success_rates[min_idx]),
+                xytext=(positions_pct[min_idx], success_rates[min_idx] - 15),
                 arrowprops=dict(arrowstyle='->', color='red'),
                 fontsize=10, color='red')
 

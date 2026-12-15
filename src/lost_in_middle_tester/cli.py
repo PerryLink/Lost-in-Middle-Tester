@@ -21,21 +21,20 @@ def test(
     api_key: str = typer.Option(None, "--api-key", help="API 密钥 (或使用环境变量)"),
     model: str = typer.Option("gpt-4", "--model", help="模型名称"),
     provider: str = typer.Option("openai", "--provider", help="API 提供商 (openai/anthropic)"),
-    text_length: int = typer.Option(8000, "--text-length", help="文本长度 (tokens)"),
-    num_tests: int = typer.Option(20, "--num-tests", help="每个位置的测试次数"),
-    num_positions: int = typer.Option(10, "--num-positions", help="测试位置数量"),
+    text_length: int = typer.Option(8000, "--text-length", min=1, help="文本长度 (tokens，>=1)"),
+    num_tests: int = typer.Option(20, "--num-tests", min=1, help="每个位置的测试次数（>=1）"),
+    num_positions: int = typer.Option(10, "--num-positions", min=2, help="测试位置数量（>=2）"),
     output_dir: Path = typer.Option("./results", "--output-dir", help="结果输出目录"),
-    show_plot: bool = typer.Option(True, "--show-plot", help="是否显示图表"),
+    show_plot: bool = typer.Option(True, "--show-plot/--no-show-plot", help="是否生成图表"),
     dry_run: bool = typer.Option(False, "--dry-run", help="预览配置和成本估算")
 ):
     """运行 Lost-in-the-Middle 测试."""
 
-    # 获取 API 密钥
-    if not api_key:
-        api_key = os.getenv("OPENAI_API_KEY" if provider == "openai" else "ANTHROPIC_API_KEY")
-        if not api_key:
-            console.print("[red]错误: 未提供 API 密钥[/red]")
-            raise typer.Exit(1)
+    provider = provider.strip().lower()
+    if provider not in ("openai", "anthropic"):
+        raise typer.BadParameter(
+            "provider 必须是 openai 或 anthropic", param_hint="'--provider'"
+        )
 
     # 显示配置
     console.print(Panel.fit(
@@ -60,6 +59,14 @@ def test(
     if dry_run:
         console.print("[green]Dry-run 模式: 配置预览完成[/green]")
         return
+
+    # dry-run 不需要 API 密钥，真正调用 API 前才校验
+    if not api_key:
+        env_var = "OPENAI_API_KEY" if provider == "openai" else "ANTHROPIC_API_KEY"
+        api_key = os.getenv(env_var)
+        if not api_key:
+            console.print(f"[red]错误: 未提供 API 密钥（--api-key 或 {env_var}）[/red]")
+            raise typer.Exit(1)
 
     # 初始化客户端
     if provider == "openai":
@@ -130,10 +137,14 @@ def test(
     plot_path = output_dir / f"u_curve_{model.replace('-', '_')}_{timestamp}.png"
     json_path = output_dir / f"results_{model.replace('-', '_')}_{timestamp}.json"
 
-    generate_u_curve(stats, plot_path, model)
+    if show_plot:
+        generate_u_curve(stats, plot_path, model)
     save_results_json(stats, json_path)
 
-    console.print(f"\n[green]图表已保存:[/green] {plot_path}")
+    if show_plot:
+        console.print(f"\n[green]图表已保存:[/green] {plot_path}")
+    else:
+        console.print()
     console.print(f"[green]结果已保存:[/green] {json_path}")
 
 
